@@ -1,4 +1,4 @@
-//! The control layer shared by the web page and the window.
+//! The control layer behind the web surface.
 //!
 //! One task owns the [`Table`]. Control surfaces send it [`Action`]s over a
 //! channel and read [`Status`] snapshots, so two surfaces can't fight over the
@@ -207,12 +207,6 @@ impl Controller {
     pub fn halt(&self) {
         self.stop.press();
         self.send(Action::Halt);
-    }
-
-    /// Show a problem a surface caught before sending anything, in the same
-    /// place table errors appear. Cleared by the next finished action.
-    pub fn report(&self, problem: String) {
-        self.status.lock().unwrap().error = Some(problem);
     }
 }
 

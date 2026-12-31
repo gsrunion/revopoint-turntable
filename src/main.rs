@@ -8,7 +8,6 @@ use anyhow::{Context, Result, bail};
 use clap::{Args, Parser, Subcommand};
 use revopoint_turntable::ble::{self, BleTransport};
 use revopoint_turntable::control::Options as ControlOptions;
-use revopoint_turntable::gui;
 use revopoint_turntable::protocol::{self as proto, ADVERTISED_NAME};
 use revopoint_turntable::sim::SimTable;
 use revopoint_turntable::sweep::{Pose, Sweep};
@@ -106,8 +105,6 @@ enum Command {
         #[arg(long)]
         no_browser: bool,
     },
-    /// Open a window to drive the table
-    Ui,
     /// Send one frame as is, such as "+QT,CHANGEANGLE;", and show the reply
     Raw { frame: String },
 }
@@ -183,7 +180,6 @@ async fn run(cli: Cli) -> Result<()> {
                 .with_context(|| format!("\"{addr}\" isn't an address like 127.0.0.1:8712"))?;
             return web::serve(control_options(&options, tuning), addr, !*no_browser).await;
         }
-        Command::Ui => return gui::run(control_options(&options, tuning)),
         Command::Sweep(args) => {
             let sweep = args.sweep();
             for tilt in &sweep.tilts {
@@ -286,7 +282,7 @@ async fn perform(command: Command, table: &mut Table, stop: &StopSwitch) -> Resu
         Command::Shell => shell(table, stop).await?,
         Command::Check { tilt } => check::run(table, tilt).await?,
         Command::Raw { frame } => println!("{}", table.raw(&frame).await?),
-        Command::Web { .. } | Command::Ui => unreachable!("handled before connecting"),
+        Command::Web { .. } => unreachable!("handled before connecting"),
     }
     Ok(())
 }

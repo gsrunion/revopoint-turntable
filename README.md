@@ -3,10 +3,11 @@
 [![CI](https://github.com/gsrunion/revopoint-turntable/actions/workflows/ci.yml/badge.svg)](https://github.com/gsrunion/revopoint-turntable/actions/workflows/ci.yml)
 [![Release](https://github.com/gsrunion/revopoint-turntable/actions/workflows/release.yml/badge.svg)](https://github.com/gsrunion/revopoint-turntable/releases/tag/continuous)
 
-Drive the Revopoint Dual Axis Turntable over Bluetooth LE, three ways: from the
-command line, from a web page, or from a window. It turns the platter, tilts
-it, and steps through every camera position of a scan, running a command of
-yours at each stop.
+Drive the Revopoint Dual Axis Turntable over Bluetooth LE, from the command
+line or from a web page. It turns the platter, tilts it, and steps through
+every camera position of a scan, running a command of yours at each stop.
+The web surface also speaks plain JSON, so scripts and home automation can
+drive the table too.
 
 It also writes down what is known about the table's protocol: see [docs/PROTOCOL.md](docs/PROTOCOL.md).
 
@@ -58,16 +59,19 @@ big STOP, and a log. It polls the table's state twice a second. A per-stop
 sweep command is accepted only when listening on localhost, since it runs a
 shell command on this machine.
 
-### Window
+The page is just a client of a small JSON API, which is there for scripts and
+home automation as well:
 
 ```sh
-revopoint-turntable ui
+curl -X POST 'localhost:8712/api/rotate?degrees=90'
+curl -s localhost:8712/api/state          # heading, tilt, busy, sweep progress, log
 ```
 
-The same controls as a small native window, for when a terminal isn't at hand.
-
-The web page and the window talk to one control actor inside the process, and
-the table accepts one connection at a time, so run one surface at a time.
+`/api/rotate`, `/api/tilt`, `/api/level`, `/api/stop`, `/api/speed`,
+`/api/sweep` and `/api/reconnect` take a request and return at once; the
+result shows up in `/api/state`. The web surface and the CLI obey the same
+motion rules, and the table accepts one connection at a time, so run one
+surface at a time.
 
 ### Scan sweep
 
@@ -135,9 +139,8 @@ table.close().await;
 | `src/sweep.rs` | Camera positions of a scan |
 | `src/ble.rs` | Bluetooth link, using [btleplug](https://github.com/deviceplug/btleplug) |
 | `src/sim.rs` | Simulated table |
-| `src/control.rs` | One actor that owns the table; the surfaces send it actions |
+| `src/control.rs` | One actor that owns the table; the web surface sends it actions |
 | `src/web.rs` | HTTP server: the page and a small JSON API |
-| `src/gui.rs` | The window, using [egui](https://github.com/emilk/egui) |
 | `web/index.html` | The control page, one file with no build step |
 
 `cargo test` runs the motion rules against the simulated table. It needs no Bluetooth.
