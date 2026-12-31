@@ -17,7 +17,9 @@ It also writes down what is known about the table's protocol: see [docs/PROTOCOL
 
 Prebuilt binaries for macOS, Windows and Linux are in [the latest
 release](https://github.com/gsrunion/revopoint-turntable/releases/tag/continuous):
-unpack one and put `revopoint-turntable` on your PATH.
+unpack one and put `revopoint-turntable` on your PATH. The Linux builds run on
+Debian 12 / Ubuntu 24.04 and newer, on 64-bit x86 and on ARM (Raspberry Pi 3,
+4 and 5 running 64-bit Raspberry Pi OS).
 
 Or build it yourself. You need [Rust](https://rustup.rs) 1.89 or later. On Debian or Ubuntu, also run `sudo apt install libdbus-1-dev pkg-config`.
 

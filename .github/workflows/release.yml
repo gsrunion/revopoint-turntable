@@ -33,7 +33,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -55,16 +55,25 @@ jobs:
             target: x86_64-apple-darwin
           - os: windows-latest
             target: x86_64-pc-windows-msvc
+          # Both Linux builds happen in a Debian bookworm container, so the
+          # glibc they need is old enough for Raspberry Pi OS 12 and Debian 12,
+          # not just the runner's Ubuntu 24.04.
           - os: ubuntu-latest
             target: x86_64-unknown-linux-gnu
+            container: rust:1-slim-bookworm
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            container: rust:1-slim-bookworm
     runs-on: ${{ matrix.os }}
+    container: ${{ matrix.container }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - run: rustup target add ${{ matrix.target }}
-      - if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y libdbus-1-dev pkg-config
+      - name: apt (inside the bookworm container, as root)
+        if: matrix.container != ''
+        run: apt-get update && apt-get install -y libdbus-1-dev pkg-config
       - run: cargo build --release --locked --target ${{ matrix.target }}
       - name: Package
         shell: bash
