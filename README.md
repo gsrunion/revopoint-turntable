@@ -120,6 +120,18 @@ These are still open:
 
 ## Library
 
+The motion rules are a library too, for apps that want the table inside
+something bigger. Depend on it by git for now:
+
+```toml
+[dependencies]
+revopoint-turntable = { git = "https://github.com/gsrunion/revopoint-turntable" }
+```
+
+Two levels to enter at: `table::Table` is the motion rules over any
+`transport::Transport`, and `control::Controller` is the actor the web surface
+uses, for programs that must not block on a long move.
+
 ```rust
 use revopoint_turntable::{ble::BleTransport, protocol::ADVERTISED_NAME, table::*};
 use std::time::Duration;

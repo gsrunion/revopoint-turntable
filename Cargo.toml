@@ -6,6 +6,9 @@ rust-version = "1.89"
 description = "Drive a Revopoint Dual Axis Turntable over Bluetooth LE"
 repository = "https://github.com/gsrunion/revopoint-turntable"
 readme = "README.md"
+license = "MIT"
+keywords = ["turntable", "bluetooth", "ble", "3d-scanning", "revopoint"]
+categories = ["hardware-support", "asynchronous"]
 
 [dependencies]
 anyhow = "1.0.105"
