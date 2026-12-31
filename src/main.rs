@@ -7,11 +7,14 @@ use std::time::Duration;
 use anyhow::{Context, Result, bail};
 use clap::{Args, Parser, Subcommand};
 use revopoint_turntable::ble::{self, BleTransport};
+use revopoint_turntable::control::Options as ControlOptions;
+use revopoint_turntable::gui;
 use revopoint_turntable::protocol::{self as proto, ADVERTISED_NAME};
 use revopoint_turntable::sim::SimTable;
 use revopoint_turntable::sweep::{Pose, Sweep};
 use revopoint_turntable::table::{StopSwitch, Table, TableError, Tuning};
 use revopoint_turntable::transport::Transport;
+use revopoint_turntable::web;
 use tokio::process::Command as Process;
 use tokio::sync::mpsc;
 use tokio::time::Instant;
@@ -94,6 +97,17 @@ enum Command {
         #[arg(long)]
         tilt: bool,
     },
+    /// Serve a web page to drive the table from a browser
+    Web {
+        /// Address to listen on. Only your own machine by default
+        #[arg(long, default_value = "127.0.0.1:8712", value_name = "ADDR")]
+        addr: String,
+        /// Don't open a browser window
+        #[arg(long)]
+        no_browser: bool,
+    },
+    /// Open a window to drive the table
+    Ui,
     /// Send one frame as is, such as "+QT,CHANGEANGLE;", and show the reply
     Raw { frame: String },
 }
@@ -163,6 +177,13 @@ async fn run(cli: Cli) -> Result<()> {
 
     match &cli.command {
         Command::Scan { all } => return scan(options.scan_time, *all).await,
+        Command::Web { addr, no_browser } => {
+            let addr = addr
+                .parse()
+                .with_context(|| format!("\"{addr}\" isn't an address like 127.0.0.1:8712"))?;
+            return web::serve(control_options(&options, tuning), addr, !*no_browser).await;
+        }
+        Command::Ui => return gui::run(control_options(&options, tuning)),
         Command::Sweep(args) => {
             let sweep = args.sweep();
             for tilt in &sweep.tilts {
@@ -219,6 +240,16 @@ async fn run(cli: Cli) -> Result<()> {
     outcome
 }
 
+fn control_options(options: &Options, tuning: Tuning) -> ControlOptions {
+    ControlOptions {
+        device: options.device.clone(),
+        simulate: options.simulate,
+        tuning,
+        scan_time: options.scan_time,
+        verbose: options.verbose,
+    }
+}
+
 /// Connect, but let Ctrl-C break off a scan that is going nowhere.
 async fn connect(table: &mut Table, stop: &StopSwitch) -> Result<(), TableError> {
     tokio::select! {
@@ -255,6 +286,7 @@ async fn perform(command: Command, table: &mut Table, stop: &StopSwitch) -> Resu
         Command::Shell => shell(table, stop).await?,
         Command::Check { tilt } => check::run(table, tilt).await?,
         Command::Raw { frame } => println!("{}", table.raw(&frame).await?),
+        Command::Web { .. } | Command::Ui => unreachable!("handled before connecting"),
     }
     Ok(())
 }

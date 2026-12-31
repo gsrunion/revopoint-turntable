@@ -1,6 +1,12 @@
 # revopoint-turntable
 
-A command-line tool and Rust library that drives the Revopoint Dual Axis Turntable over Bluetooth LE. It turns the platter, tilts it, and steps through every camera position of a scan, running a command of yours at each stop.
+[![CI](https://github.com/gsrunion/revopoint-turntable/actions/workflows/ci.yml/badge.svg)](https://github.com/gsrunion/revopoint-turntable/actions/workflows/ci.yml)
+[![Release](https://github.com/gsrunion/revopoint-turntable/actions/workflows/release.yml/badge.svg)](https://github.com/gsrunion/revopoint-turntable/releases/tag/continuous)
+
+Drive the Revopoint Dual Axis Turntable over Bluetooth LE, three ways: from the
+command line, from a web page, or from a window. It turns the platter, tilts
+it, and steps through every camera position of a scan, running a command of
+yours at each stop.
 
 It also writes down what is known about the table's protocol: see [docs/PROTOCOL.md](docs/PROTOCOL.md).
 
@@ -8,7 +14,11 @@ It also writes down what is known about the table's protocol: see [docs/PROTOCOL
 
 ## Install
 
-You need [Rust](https://rustup.rs) 1.89 or later. On Debian or Ubuntu, also run `sudo apt install libdbus-1-dev pkg-config`.
+Prebuilt binaries for macOS, Windows and Linux are in [the latest
+release](https://github.com/gsrunion/revopoint-turntable/releases/tag/continuous):
+unpack one and put `revopoint-turntable` on your PATH.
+
+Or build it yourself. You need [Rust](https://rustup.rs) 1.89 or later. On Debian or Ubuntu, also run `sudo apt install libdbus-1-dev pkg-config`.
 
 ```sh
 git clone https://github.com/gsrunion/revopoint-turntable
@@ -34,6 +44,30 @@ revopoint-turntable shell                # several commands over one connection
 Ctrl-C stops the table where it is.
 
 Add `--simulate` to try any of these, except `scan`, without a table. Add `--verbose` to see each command and reply.
+
+### Web page
+
+```sh
+revopoint-turntable web            # serves http://127.0.0.1:8712 and opens a browser
+revopoint-turntable web --addr 0.0.0.0:8712 --no-browser   # reachable from the LAN
+```
+
+One page, no install on the phone or laptop you point at it: heading and tilt
+readouts, turn and tilt buttons, speed, a sweep form with a progress bar, a
+big STOP, and a log. It polls the table's state twice a second. A per-stop
+sweep command is accepted only when listening on localhost, since it runs a
+shell command on this machine.
+
+### Window
+
+```sh
+revopoint-turntable ui
+```
+
+The same controls as a small native window, for when a terminal isn't at hand.
+
+The web page and the window talk to one control actor inside the process, and
+the table accepts one connection at a time, so run one surface at a time.
 
 ### Scan sweep
 
@@ -101,7 +135,13 @@ table.close().await;
 | `src/sweep.rs` | Camera positions of a scan |
 | `src/ble.rs` | Bluetooth link, using [btleplug](https://github.com/deviceplug/btleplug) |
 | `src/sim.rs` | Simulated table |
+| `src/control.rs` | One actor that owns the table; the surfaces send it actions |
+| `src/web.rs` | HTTP server: the page and a small JSON API |
+| `src/gui.rs` | The window, using [egui](https://github.com/emilk/egui) |
+| `web/index.html` | The control page, one file with no build step |
 
 `cargo test` runs the motion rules against the simulated table. It needs no Bluetooth.
 
-No licence has been chosen yet. Not affiliated with Revopoint.
+## Licence
+
+MIT, see [LICENSE](LICENSE). Not affiliated with Revopoint.
